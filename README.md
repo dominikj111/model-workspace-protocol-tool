@@ -10,6 +10,30 @@ The map is not content — it is orientation. Source code remains primary; the `
 
 This work builds on Jake Van Clief and David McDermott's *Interpretable Context Methodology* ([arXiv:2603.16021v1](https://arxiv.org/html/2603.16021v1), 2026) and adds two things the paper does not specify: a deterministic assembly tool and a community module ecosystem for sharing domain expertise.
 
+## The bigger picture — the project-scope context linker
+
+Viewed as a computer architecture, an LLM-augmented workflow is a cache
+hierarchy: the model is the CPU (weights = firmware), the provider's prefix
+cache is the shared L3, the session is RAM (volatile, evaporates), and the
+workspace files are the drive (persistent, private, the source of truth). A
+memory pipeline that distills sessions back into the files is the write-back
+path.
+
+In that picture MWP is one scope of a **context linker** — the machinery that
+assembles, resolves, orders and minimizes the context a session boots with:
+
+| Scope | Component | Role |
+|-------|-----------|------|
+| Global loader | session initial context (harness system prompt, regenerated with a sha256 pin) | one stable, cache-friendly prefix |
+| **Project linker** | **this tool** | cascade → workspace map for the target |
+| Symbol tables | md-index / index files | topic → path — resolve, never scan |
+
+A linker, not a compiler: the model already understands the language, so
+nothing is translated — the map only assembles human-authored pieces. Stable
+prefix ordering is the cache-coherence discipline: the more the map's head
+stays byte-identical between sessions, the more of it the provider cache
+serves for free.
+
 ## Use it today — manual implementation
 
 A shell-script implementation is available in [`manual/`](manual/) and works right now,

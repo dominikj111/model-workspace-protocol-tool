@@ -15,6 +15,11 @@ legacy `.mwp-context.md` is still read and `migrate-to-yaml.sh` converts it. 00b
 docs entry point. All remaining cards are backlog; the next story to pick up is 00a
 (skills discovery, handoff 02).
 
+**Positioning (2026-08-30):** MWP is the project-scope **context linker** — global
+loader (session initial context, sha256-pinned) / project linker (this tool) /
+symbol tables (indices). The workspace map is the linker's output: small,
+deterministic, prefix-stable. See the positioning paragraph in proposal §1.
+
 ---
 
 ## Step 0 — Format migration (manual + docs)
@@ -71,6 +76,13 @@ boundary directory produces a map rooted at that directory; `mwp lint` flags a
 context file beside a boundary file; a materialised `AGENTS.md` (`mwp template`)
 carries a `description:` frontmatter — `AGENTS.tpl.md` includes it so parent
 maps show a useful excerpt. Reflect in `manual/protocol.md`.
+
+**Goal (00d):** The cascade anchors at the project root (`.mwp/`, topology). To allow
+wider linking across the system, let the cascade continue **above** the project root into
+`~/.mwp/` (a user-level context layer: global conventions, links to global docs). This is
+the project-linker scope reaching up into the global-loader scope (context-linker framing,
+2026-08-30). Acceptance: a project map includes a stable `~/.mwp/` preamble when present;
+`mwp map` never scans outside declared anchors; the home layer is optional and versioned.
 
 ---
 

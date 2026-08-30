@@ -50,6 +50,20 @@ The non-obvious commitment: **the human stays the author of context.** The tool 
 
 ## 1. Why this exists
 
+**Positioning (2026-08-30):** MWP is the project-scope **context linker**.
+In the computer-architecture view of an LLM-augmented workflow — CPU = the
+model (weights are firmware), L3 = the provider prefix cache, RAM = the
+session, drive = the workspace files — a linker assembles, resolves, orders
+and minimizes the context a session boots with. Three scopes: the global
+loader (session initial context, sha256-pinned), the project linker (this
+tool), and the symbol tables (md-index / index files). A linker, never a
+compiler: the model already understands human language, so nothing is
+translated — the map only assembles human-authored pieces. The consequence
+for this design: the map must be **small, deterministic, and prefix-stable
+across sessions** — that is what makes it cheap (provider-cache hits) and
+explainable (the trace). §1.1–§1.5 keep their original scope; this framing is
+the meta-layer above them.
+
 ### 1.1 The pattern we keep rediscovering
 
 The author's path to structured AI-assisted development went through these stages — and the ICM-MWP paper's practitioner observations suggest the progression is recognisable beyond one person's experience:
