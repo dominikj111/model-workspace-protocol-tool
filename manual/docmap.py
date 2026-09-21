@@ -26,6 +26,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import os
 import re
 import subprocess
@@ -100,6 +101,26 @@ def read_text(path: Path, limit: int | None = None) -> str:
     return raw.decode("utf-8", errors="replace")
 
 
+def norm_text(s: str) -> str:
+    """Whitespace-folded text — makes duplicate detection robust to wrapping."""
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def content_hash(*parts: str) -> str:
+    return hashlib.sha1("\x00".join(norm_text(p) for p in parts).encode("utf-8", "replace")).hexdigest()
+
+
+def title_from_text(raw: str) -> str:
+    for ln in raw.splitlines()[:40]:
+        t = ln.strip()
+        if not t or t.startswith("```") or t.startswith("~~~"):
+            continue
+        if t.startswith("#"):
+            return trunc(t.lstrip("#").strip(), 80)
+        return trunc(t, 80)
+    return ""
+
+
 def md_sections(path: Path) -> list[str]:
     """Delegate structured markdown to md-index.py — one source of truth."""
     if not MD_INDEX.exists():
@@ -146,6 +167,30 @@ def detect_blocks(lines: list[str]) -> list[tuple[int, int]]:
     if start is not None:
         out.append((start, len(lines) - 1))
     return out
+
+
+def detect_lead(lines: list[str]) -> tuple[int, int] | None:
+    """The opening prose block before the first blank line, when one exists.
+
+    In a document this is the abstract or summary; in longer unstructured text it is
+    the opening statement. A heading, rule, or table starts the file differently and
+    is not a lead. Kept small and conservative so it neither fires on structured
+    files nor replaces the section index.
+    """
+    n = len(lines)
+    s = next((i for i, ln in enumerate(lines) if ln.strip()), None)
+    if s is None or s >= n - 2:
+        return None
+    if lines[s].strip().startswith(("#", "---", "```", "~~~", "|")):
+        return None
+    e = s
+    while e + 1 < n and lines[e + 1].strip() != "":
+        e += 1
+    if e - s > 40:
+        return None
+    if sum(1 for ln in lines[e + 1:] if ln.strip()) < 3:
+        return None
+    return s, e
 
 
 def entry_text(lines: list[str], s: int, e: int, width: int) -> tuple[str, str]:
@@ -255,13 +300,22 @@ def file_map(target: Path, args: argparse.Namespace) -> None:
                 print("# If that index is still in your context, do not re-run. --force to re-emit.")
                 return
 
+    # A detected turn marker already separates the roles — the lead line would
+    # only duplicate the first turn.
+    turns = detect_turns(lines)
+    lead = None if turns else detect_lead(lines)
+    if lead:
+        s, e = lead
+        seg = lines[s:e + 1]
+        tok = estimate_tokens(sum(len(x) + 1 for x in seg))
+        print(f"# lead [L{s + 1}–{e + 1}] ~{tok} tok: {trunc(' '.join(seg), 160)}")
+
     terms = ", ".join(salient_terms(read_text(target, 512 * 1024)))
     sections = md_sections(target)
     structured = target.suffix.lower() in MD_EXTS or len(sections) >= 3
 
     # Transcript structure (turns) beats incidental markdown inside the prose —
     # a chat export is navigated by its Q/A turns, not by headings an answer uses.
-    turns = detect_turns(lines)
     if turns:
         print(f"# mode: turns | {len(turns)} turns")
         print(f"# terms: {terms}")
@@ -304,20 +358,6 @@ def file_map(target: Path, args: argparse.Namespace) -> None:
         write_ledger(lp, entries)
 
 
-def first_title(path: Path) -> str:
-    try:
-        for ln in read_text(path, 64 * 1024).splitlines()[:40]:
-            t = ln.strip()
-            if not t or t.startswith("```") or t.startswith("~~~"):
-                continue
-            if t.startswith("#"):
-                return trunc(t.lstrip("#").strip(), 80)
-            return trunc(t, 80)
-    except OSError:
-        pass
-    return ""
-
-
 def corpus_map(target: Path, args: argparse.Namespace) -> None:
     files: list[tuple[Path, int]] = []
     total = 0
@@ -337,30 +377,90 @@ def corpus_map(target: Path, args: argparse.Namespace) -> None:
             total += st.st_size
     files.sort(key=lambda x: str(x[0]))
 
-    print(f"# docmap: {target}  ({len(files)} files, {human_bytes(total)}, ~{estimate_tokens(total)} tok)")
+    # Read once per file and fingerprint it. Two signatures per file: the whole
+    # content, and the content with the opening line removed. Corpora routinely
+    # duplicate a body across files that differ only in the first line (a title, a
+    # header, a lead) — the token cost is in the body, so collapse it before the
+    # reader pays for it twice.
+    recs: list[dict] = []
+    for p, size in files:
+        try:
+            raw = read_text(p)
+        except OSError:
+            continue
+        lines = raw.splitlines()
+        fi = next((i for i, ln in enumerate(lines) if ln.strip()), None)
+        body = "\n".join(lines[fi + 1:]) if fi is not None else ""
+        recs.append({
+            "p": p, "size": size, "lines": len(lines),
+            "title": title_from_text(raw),
+            "h_full": content_hash(raw),
+            "h_body": content_hash(body),
+            "body_len": len(norm_text(body)),
+            "dups_full": [], "dups_body": [],
+        })
+
+    seen_full: dict[str, dict] = {}
+    seen_body: dict[str, dict] = {}
+    retained: list[dict] = []
+    for r in recs:
+        if r["h_full"] in seen_full:
+            seen_full[r["h_full"]]["dups_full"].append(r)
+            continue
+        seen_full[r["h_full"]] = r
+        if r["body_len"] >= 256 and r["h_body"] in seen_body:
+            seen_body[r["h_body"]]["dups_body"].append(r)
+            continue
+        if r["body_len"] >= 256:
+            seen_body[r["h_body"]] = r
+        retained.append(r)
+
+    collapsed = len(recs) - len(retained)
+    unique_bytes = sum(r["size"] for r in retained)
+    head = f"# docmap: {target}  ({len(recs)} files"
+    if collapsed:
+        head += f", {len(retained)} unique"
+    head += f", {human_bytes(total)}, ~{estimate_tokens(total)} tok"
+    if collapsed:
+        head += f" (unique ~{estimate_tokens(unique_bytes)} tok)"
+    print(head + ")")
     print("# mode: corpus")
     if total <= 1024 * 1024:
         blob = ""
-        for p, _ in files[:200]:
+        for r in retained[:200]:
             try:
-                blob += read_text(p, 64 * 1024)
+                blob += read_text(r["p"], 64 * 1024)
             except OSError:
                 continue
         print(f"# terms: {', '.join(salient_terms(blob))}")
     print("")
 
-    shown = files[: args.max]
-    for p, size in shown:
-        rel = p.relative_to(target.parent)
-        try:
-            n = len(read_text(p).splitlines())
-        except OSError:
-            n = 0
-        title = first_title(p)
-        suffix = f"  {title}" if title else ""
-        print(f"- {rel}  ({n} L, {human_bytes(size)}){suffix}")
-    if len(files) > len(shown):
-        print(f"# ... +{len(files) - len(shown)} more files (raise --max)")
+    def short(p: Path) -> str:
+        return p.name if len(p.name) < 48 else p.name[:45] + "…"
+
+    shown = retained[: args.max]
+    for r in shown:
+        rel = r["p"].relative_to(target.parent)
+        suffix = f"  {r['title']}" if r["title"] else ""
+        print(f"- {rel}  ({r['lines']} L, {human_bytes(r['size'])}){suffix}")
+        if r["dups_body"]:
+            parts = []
+            for d in r["dups_body"]:
+                t = d["title"]
+                parts.append(f"{short(d['p'])} ({trunc(t, 48)})" if t else short(d["p"]))
+            print(f"  ⧉ same body, different lead ×{len(r['dups_body'])}: {', '.join(parts)}")
+        if r["dups_full"]:
+            names = ", ".join(short(d["p"]) for d in r["dups_full"])
+            print(f"  ⧉ exact duplicate ×{len(r['dups_full'])}: {names}")
+    if len(retained) > len(shown):
+        print(f"# ... +{len(retained) - len(shown)} more files (raise --max)")
+    if collapsed:
+        n_full = sum(len(r["dups_full"]) for r in retained)
+        n_body = sum(len(r["dups_body"]) for r in retained)
+        print(
+            f"# collapsed {collapsed} duplicate file(s) — "
+            f"{n_full} exact, {n_body} shared-body (their leads shown inline)."
+        )
 
 
 # ── entry ─────────────────────────────────────────────────────────────────────

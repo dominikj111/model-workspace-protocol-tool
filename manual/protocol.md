@@ -1,5 +1,5 @@
 ---
-version: "0.5.0"
+version: "0.6.0"
 ---
 
 # Workspace Mapping Protocol
@@ -84,9 +84,11 @@ map (headings, chat turns, or paragraph leads with line ranges — never a summa
 bash .mwp/docmap.sh <file-or-directory>
 ```
 
+- `# lead [L<a>–<b>] …` — the opening block; read that range when you need only the summary.
 - `mode: sections` (Markdown) — read only the line ranges you need.
 - `mode: turns` / `mode: blocks` (transcripts, plain text) — the same range rule.
-- `mode: corpus` (directory) — pick files and read them in one batch, not one call each.
+- `mode: corpus` (directory) — pick the **unique** files (duplicates are collapsed) and read
+  them in one batch, not one call each.
 - `small file … read it directly` — the file is below the threshold; just read it.
 
 Use `bash .mwp/md-index.sh <file> --format text` when you want a headings-only index;

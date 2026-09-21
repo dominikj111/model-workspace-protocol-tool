@@ -41,11 +41,28 @@ That is the release. Nothing else to publish.
 - [ ] `md-index.sh <file> --format text` outputs headers only, frontmatter ignored
 - [ ] `docmap.sh` modes: `.md` → sections; chat-export `.txt` → turns; plain `.txt`
       → blocks; directory → corpus; small file → "read it directly"
+- [ ] `docmap.sh` lead line: a file opening with a prose block prints `# lead [L<a>–<b>]`
+      (suppressed when `turns` mode applies)
+- [ ] `docmap.sh` corpus dedup: a directory with byte-identical files, and with files
+      sharing a body but differing in the first line, collapses them to `⧉` notes; header
+      reports unique file/token counts
 - [ ] `docmap.sh` guards: re-run on an unchanged file is suppressed until `--force`
       (or `--seen-reset`); ledger lands in `.mwp/cache/docmap.seen` (XDG fallback)
 - [ ] Markdown output proofread (protocol.md, README.md)
 
 ## Changelog
+
+### 0.6.0 — 2026-09-21
+
+- `docmap` **corpus mode collapses duplicates** — exact duplicates and files that share a
+  body but differ in their first line (a copied file under a new title, a regenerated
+  report) are listed once with `⧉` sibling notes that **show the differing openings inline**;
+  the header reports unique file/token counts. Shared bodies are read once; differing
+  openings stay visible so nothing is lost.
+- `docmap` **file mode emits a `# lead [L<a>–<b>]` line** naming the opening block
+  (abstract, summary, or prompt) and its token cost, so the opening can be read without
+  reading the file. Suppressed in `turns` mode, where the first turn carries it.
+- `mapping` skill documents reading the opening block via `# lead` and the duplicate guard.
 
 ### 0.5.0 — 2026-09-21
 

@@ -93,8 +93,8 @@ summary, and it picks the right mode automatically (Markdown sections, chat turn
 paragraph blocks, or a whole-directory corpus map):
 
 ```bash
-bash .mwp/docmap.sh docs/proposal.md     # file → sections / turns / blocks
-bash .mwp/docmap.sh ./chat-export        # directory → one line per file
+bash .mwp/docmap.sh docs/proposal.md     # file → sections / turns / blocks (with # lead)
+bash .mwp/docmap.sh ./notes              # directory → one line per unique file
 ```
 
 Then read only the line ranges or files you need. Below the size threshold it tells
