@@ -39,9 +39,26 @@ That is the release. Nothing else to publish.
 - [ ] Cascade: `concat-context.sh` on a mixed tree (yaml + yml + legacy md)
 - [ ] `migrate-to-yaml.sh` converts in place and is idempotent
 - [ ] `md-index.sh <file> --format text` outputs headers only, frontmatter ignored
+- [ ] `docmap.sh` modes: `.md` → sections; chat-export `.txt` → turns; plain `.txt`
+      → blocks; directory → corpus; small file → "read it directly"
+- [ ] `docmap.sh` guards: re-run on an unchanged file is suppressed until `--force`
+      (or `--seen-reset`); ledger lands in `.mwp/cache/docmap.seen` (XDG fallback)
 - [ ] Markdown output proofread (protocol.md, README.md)
 
 ## Changelog
+
+### 0.5.0 — 2026-09-21
+
+- New `docmap` — deterministic, **extractive** mapper for long documents and corpora
+  (`docmap.sh` + `docmap.py`). One entry point, three modes: a Markdown section index,
+  a chat-transcript turn index, a paragraph-block index, plus a directory **corpus map**
+  (one line per file). Never summarizes — every label is a truncated source line and the
+  `# terms:` line is a word count. Consistent with the deferred-summarization stance.
+- Two guards: a byte-threshold "read it directly" dispatch (the tool, not the model,
+  decides whether indexing is worth it) and a seen-ledger that suppresses re-emitting an
+  unchanged map inside the session window (`--force` / `--seen-reset`).
+- `md-index.sh` is now the section engine `docmap` shells out to; the `mapping` skill is
+  rewritten around `docmap`.
 
 ### 0.4.2 — 2026-08-16
 

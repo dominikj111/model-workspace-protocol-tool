@@ -1,10 +1,10 @@
 ---
-version: "0.4.2"
+version: "0.5.0"
 ---
 
 # Workspace Mapping Protocol
 
-**Document Structure:** Bootstrap (generates `topology.md`) → During the session (read map → load cascade once → navigate long files with `md-index.sh` → write to `discoveries.md`) → Context Verification (mwp-verify.sh) → Agentic Skills & Hooks → Creating .mwp-context.yaml files → Persistence rules → Five context layers.
+**Document Structure:** Bootstrap (generates `topology.md`) → During the session (read map → load cascade once → navigate long files with `docmap.sh` → write to `discoveries.md`) → Context Verification (mwp-verify.sh) → Agentic Skills & Hooks → Creating .mwp-context.yaml files → Persistence rules → Five context layers.
 
 Both files live in `.mwp/`. `topology.md` is regenerable. `discoveries.md` is permanent, human-curated accumulation.
 
@@ -74,27 +74,29 @@ When the target is known, follow this sequence **before doing any work**:
 
 4. **Proceed** — context is now enriched from topology, discoveries, and the cascade.
 
-### Navigating long markdown files
+### Navigating long documents
 
-**First, check the file size:** `wc -l <file>` (cheap — one command, one number).
-Then apply:
+When the target is a large document — or a corpus of many small ones — run `docmap`
+once before reading. It measures the file, picks the mode, and emits an **extractive**
+map (headings, chat turns, or paragraph leads with line ranges — never a summary):
 
-Use `bash .mwp/md-index.sh <file>` to get a section table of contents before
-reading large markdown files. Prefer `--format text` — it is ~60% cheaper in
-tokens than the default YAML output and equally navigable.
+```bash
+bash .mwp/docmap.sh <file-or-directory>
+```
 
-It is **not always the right move** — there is a threshold where the TOC overhead
-exceeds just reading the file:
+- `mode: sections` (Markdown) — read only the line ranges you need.
+- `mode: turns` / `mode: blocks` (transcripts, plain text) — the same range rule.
+- `mode: corpus` (directory) — pick files and read them in one batch, not one call each.
+- `small file … read it directly` — the file is below the threshold; just read it.
 
-| File size | Guidance |
-|-----------|----------|
-| **< 300 lines** | Read the whole file. The TOC overhead isn't worth it. |
-| **300–800 lines** | Use `md-index` if you know the topic you need. Otherwise, just read it. |
-| **> 800 lines** | Always use `md-index` first. Targeted reading is a clear win. |
+Use `bash .mwp/md-index.sh <file> --format text` when you want a headings-only index;
+`docmap` shells out to it for the section mode, so the two never disagree.
 
-The TOC hints (first ~120 chars of each section) may not carry enough context to
-pick the right section. If you guess wrong and need a second targeted read, you
-may be at or above the cost of reading the file from the start.
+`docmap` owns the size decision, so you never compute a threshold mid-task. It also
+guards against paying twice: an unchanged file already mapped inside the window
+prints a pointer instead of re-emitting the map (`--force` overrides). The one case
+it cannot see is a file the harness read directly — **if it is already in your
+context, do not map it at all.**
 
 ---
 

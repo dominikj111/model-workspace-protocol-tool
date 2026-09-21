@@ -31,6 +31,8 @@ This creates `.mwp/` in your project with:
 | `migrate-to-yaml.sh`    | Converts legacy `.mwp-context.md` files to `.mwp-context.yaml` (one-time)         |
 | `changes.sh`            | Session-start orientation: recent commits, uncommitted state, topology status   |
 | `search.sh`             | `.mwpignore`-aware code search — `bash .mwp/search.sh <pattern> [path]`         |
+| `md-index.sh`           | Section index of a long Markdown file — headings + line ranges                  |
+| `docmap.sh`             | Extractive map of a long document or corpus (sections / turns / blocks / files) |
 | `context-scaffold.sh`   | Creates a `.mwp-context.yaml` stub in a directory for the AI to fill in           |
 | `uninstall.sh`          | Remove manual mwp-tool from the repository                                      |
 | `protocol.md`           | Instructions for the AI assistant — load this in CLAUDE.md                      |
@@ -81,6 +83,28 @@ bash .mwp/concat-context.sh ./frontend
 Run this **once per session** — the output goes directly into the LLM's context and
 running it again wastes tokens. The protocol instructs the AI assistant to do this
 automatically when a target is identified.
+
+---
+
+## Navigating long documents
+
+Before reading a large file, ask `docmap` what is in it — it is extractive, never a
+summary, and it picks the right mode automatically (Markdown sections, chat turns,
+paragraph blocks, or a whole-directory corpus map):
+
+```bash
+bash .mwp/docmap.sh docs/proposal.md     # file → sections / turns / blocks
+bash .mwp/docmap.sh ./chat-export        # directory → one line per file
+```
+
+Then read only the line ranges or files you need. Below the size threshold it tells
+you to read the file directly instead. It also keeps a small seen-ledger so an
+unchanged file is not mapped twice in a session. `md-index.sh` remains available when
+you want headings only:
+
+```bash
+bash .mwp/md-index.sh docs/proposal.md --format text
+```
 
 ---
 
