@@ -15,6 +15,20 @@ legacy `.mwp-context.md` is still read and `migrate-to-yaml.sh` converts it. 00b
 docs entry point. All remaining cards are backlog; the next story to pick up is 00a
 (skills discovery, handoff 02).
 
+**Owner decision 2026-10-24 — Rust binary first.** Recording the memory-layer adopt-before-build
+verdict (decision `M0001`, research stems `agent-memory-tools-and-self-composing-icm` +
+`llm-memory-and-learning-vs-icm`), the owner overrode the "shell until the eval loop exists"
+recommendation: **this repo goes to the Rust binary now**, ahead of the promotion pipeline. The
+reasoning for that override is still to be written into the office plan; until then the sequence
+below stands and Phase 1 is the active work.
+
+**Scope boundary fixed by the same verdict (do not cross it):** MWP maps **directories, ownership,
+scope and pins** — never symbols. Code-symbol maps are Aider's job (syntax-aware, dependency-ranked,
+token-budgeted, shipped); borrowing its output as a source is the only planned overlap. Pin files
+remain human-authoritative: the mapper may *emit* a map, and may *propose* a pin change, but a
+generated artifact never overwrites a pin, and every generated map records the source snapshot/hash
+it was built from.
+
 **Positioning (2026-08-30):** MWP is the project-scope **context linker** — global
 loader (session initial context, sha256-pinned) / project linker (this tool) /
 symbol tables (indices). The workspace map is the linker's output: small,
