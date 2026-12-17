@@ -12,7 +12,7 @@ Spec-stage project: a deterministic **workspace mapper** — a future Rust CLI +
 | User-facing manual protocol | `manual/protocol.md` |
 | Manual scripts — install, use, upgrade | `manual/README.md` |
 | Publish a new manual version | `docs/release.md` |
-| What's done / what's next | `roadmap/ROADMAP.md` + newest `roadmap/handoffs/` |
+| What's done / what's next | `roadmap/ROADMAP.md` + newest `roadmap/followups/` |
 | MWP session skills | `manual/skills/` (mwp, handoff, mapping, maintaining-mwp-contexts) |
 
 ## Rules
